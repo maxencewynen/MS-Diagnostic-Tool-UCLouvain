@@ -95,14 +95,16 @@ def run_model(row, return_data_and_pred=False):
     return metrics, y_pred
 
 
+simplified_models_indices = df_models[df_models["simplified_variables_only"]].index
 for index, row in df_models.iterrows():
     out = run_model(row, return_data_and_pred=True)
     if out is not None:
         metrics, data_with_preds = out
+        if index == 0:
+            data_with_preds.to_csv(TEST_PREDICTIONS_PATH.replace('.csv', '_mbest_verona.csv'), index=False)
+        if index == simplified_models_indices[0]:
+            data_with_preds.to_csv(TEST_PREDICTIONS_PATH.replace('.csv', '_msimplified_verona.csv'), index=False)
     test_results.append(metrics)
-    # break
-
-data_with_preds.to_csv(TEST_PREDICTIONS_PATH, index=False)
 
 df_results = pd.DataFrame(test_results)
 
@@ -121,7 +123,6 @@ def print_results_for_index(index):
 baseline_performance_on_the_whole_dataset()
 
 pprint("Metrics for best trained models:")
-simplified_models_indices = df_models[df_models["simplified_variables_only"]].index
 print_results_for_index(0)
 pprint()
 print_results_for_index(simplified_models_indices[0])

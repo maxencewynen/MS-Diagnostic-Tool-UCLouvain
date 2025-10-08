@@ -15,6 +15,7 @@ from sklearn.ensemble import AdaBoostClassifier
 import joblib
 import xgboost as xgb
 import shap
+
 from utils import *
 import os
 from os.path import join as pjoin
@@ -210,6 +211,7 @@ def make_plot_for_model(X_tr, X_te, model_path, output_path):
 
     model = joblib.load(model_path)
     features = get_features_from_model(model)
+    print(features)
     X_tr = X_tr[features]
     X_te = X_te[features]
 
@@ -229,9 +231,13 @@ def make_plot_for_model(X_tr, X_te, model_path, output_path):
     elif isinstance(model, SVC):
         explainer = shap.KernelExplainer(model.predict, shap.sample(X_tr, 300))
         shap_values = explainer(X_te)
+    elif isinstance(model, DecisionTreeClassifier):
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer(X_te)
+        shap_values.values = shap_values.values[:, :, 1]
+        shap_values.base_values = shap_values.base_values[:, 1]
     else:
-        return
-        # raise ValueError(f"Model {model} not supported")
+        raise ValueError(f"Model {model} not supported")
 
     shap_values = prettify_feature_names(shap_values)
 
@@ -247,7 +253,8 @@ def make_plot_for_model(X_tr, X_te, model_path, output_path):
     plt.close()
 
     # Summary plot
-    ax = shap.summary_plot(shap_values, X_te, plot_type="bar", show=False)
+    # ax = shap.summary_plot(shap_values, X_te, plot_type="bar", show=False)
+    ax = shap.plots.bar(shap_values, show=False)
     plt.tight_layout()
     plt.savefig(os.path.join(output_path, os.path.basename(model_path).replace(".pkl", "_summary_plot.png")))
     plt.close()
@@ -255,9 +262,17 @@ def make_plot_for_model(X_tr, X_te, model_path, output_path):
 
 if __name__ == "__main__":
     X_tr, y_tr = get_full_dataset(TRAINING_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
-    X_te, y_te = get_full_dataset(TEST_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
+    X_tr.dropna(subset=['% perivenular les'], inplace=True)
+    X_test_verona, y_test_verona = get_full_dataset(TEST_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
+    X_test_verona.dropna(subset=['% perivenular les'], inplace=True)
+    X_test_prodromal, y_test_prodromal = get_full_dataset(PRODROMAL_TEST_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
+    X_test_prodromal.dropna(subset=['% perivenular les'], inplace=True)
+
+    X_te = pd.concat([X_test_verona, X_test_prodromal])
+    y_te = pd.concat([y_test_verona, y_test_prodromal])
 
     all_models = pd.read_csv(ALL_MODELS_FOR_ONLINE_TOOL_PATH)
 
     for i, row in all_models.iterrows():
+        print(f"Model {i} = {row['model']}")
         make_plot_for_model(X_tr, X_te, row["model_path"], PLOTS_OUTPUT_PATH)

@@ -17,7 +17,7 @@ import numpy as np
 pd.options.display.width = 0
 
 PRODROMAL_TEST_DATA_PATH = "/home/mwynen/data/MSDT/test_set_prodromal.xlsx"
-PRODROMAL_TEST_PREDICTIONS_PATH = "/home/mwynen/data/MSDT/test_set_prodromal_predictions.csv"
+PRODROMAL_TEST_PREDICTIONS_PATH = "/home/mwynen/data/MSDT/results/test_predictions.csv"
 
 pprint("*** Step 8: Infer on the prodromal test set and compute metrics ***")
 pprint()
@@ -107,12 +107,18 @@ def run_model(row, return_data_and_pred=False):
     return metrics, y_pred
 
 
+simplified_models_indices = df_models[df_models["simplified_variables_only"]].index
 for index, row in df_models.iterrows():
     out = run_model(row, return_data_and_pred=True)
     if out is not None:
         metrics, data_with_preds = out
+        if index == 0:
+            data_with_preds.to_csv(PRODROMAL_TEST_PREDICTIONS_PATH.replace('.csv', '_mbest_prodromal.csv'), index=False)
+        if index == simplified_models_indices[0]:
+            data_with_preds.to_csv(PRODROMAL_TEST_PREDICTIONS_PATH.replace('.csv', '_msimplified_prodromal.csv'),
+                                   index=False)
     test_results.append(metrics)
-    # break
+
 
 data_with_preds.to_csv(PRODROMAL_TEST_PREDICTIONS_PATH, index=False)
 

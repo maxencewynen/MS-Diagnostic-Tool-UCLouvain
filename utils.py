@@ -108,9 +108,15 @@ def _prepare_data_df(df):
     :param df: pd.DataFrame containing the data.
     :return: df: pd.DataFrame containing the data with the following modifications:
         - Replace missing values in Split3* and Split6* columns with new category and one-hot encode
+        - Ensure NA columns are present even if not in the data
+        - Ensure % perivenular les column is between 0 and 100
         - Replace following columns by booleans: "sex", "Thompson", "Filippi", "diagnosis"
         - Set subject column as id
     """
+    # first replace int values by floats
+    for col in ["Select3*-v2NA", "Select6*-v2NA"]:
+        if col in df.columns:
+            df[col] = df[col].astype(float)
     # Replace missing values in Split3* and Split6* columns with new category and one-hot encode
     if "Select3*-v2NA" in df.columns:
         df["Select3*-v2NA"] = df["Select3*-v2NA"].fillna("NA")
@@ -119,6 +125,15 @@ def _prepare_data_df(df):
     columns = [x for x in ["Select3*-v2NA", "Select6*-v2NA"] if x in df.columns]
     if len(columns) > 0:
         df = pd.get_dummies(df, columns=columns)
+    # Ensure NA columns are present even if not in the data
+    if "Select3*-v2NA_NA" not in df.columns and "Select3*-v2NA" in columns:
+        df["Select3*-v2NA_NA"] = 0
+    if "Select6*-v2NA_NA" not in df.columns and "Select6*-v2NA" in columns:
+        df["Select6*-v2NA_NA"] = 0
+
+    # Ensure % perivenular les column is between 0 and 100
+    if "% perivenular les" in df.columns and max(df["% perivenular les"].dropna()) <= 1:
+        df["% perivenular les"] = df["% perivenular les"] * 100
 
     # Replace following columns by booleans
     if "sex" in df.columns:
