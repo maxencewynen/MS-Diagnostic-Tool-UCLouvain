@@ -16,14 +16,13 @@ import numpy as np
 # warnings.filterwarnings("ignore", category=UndefinedMetricWarning)
 pd.options.display.width = 0
 
-PRODROMAL_TEST_DATA_PATH = "/home/mwynen/data/MSDT/MSDT_prodromal_dataset.xlsx"
 PRODROMAL_TEST_PREDICTIONS_PATH = "/home/mwynen/data/MSDT/results/test_predictions.csv"
 
 pprint("*** Step 8: Infer on the prodromal test set and compute metrics ***")
 pprint()
 
 def baseline_performance_on_the_whole_dataset():
-    X, y = get_full_dataset(PRODROMAL_TEST_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
+    X, y = get_full_dataset(FULL_PRODROMAL_TEST_DATA_PATH, dropna=False, return_X_y=True, prepare=True)
     X = X.dropna(subset=["% perivenular les"])
     y = y[X.index]
     df = X

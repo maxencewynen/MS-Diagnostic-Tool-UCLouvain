@@ -74,6 +74,7 @@ TEST_PREDICTIONS_PATH = "/home/mwynen/data/MSDT/results/test_predictions.csv"
 RESULTS_TXT = "/home/mwynen/data/MSDT/results/results.txt"
 PLOTS_OUTPUT_PATH = "/home/mwynen/data/MSDT/results/plots/"
 PRODROMAL_TEST_DATA_PATH = "/home/mwynen/data/MSDT/test_set_prodromal.xlsx"
+FULL_PRODROMAL_TEST_DATA_PATH = "/home/mwynen/data/MSDT/MSDT_prodromal_dataset.xlsx"
 PRODROMAL_TEST_PREDICTIONS_PATH = "/home/mwynen/data/MSDT/test_set_prodromal_predictions.csv"
 
 USE_PIPELINE = False
@@ -202,7 +203,7 @@ def get_full_dataset(data_path, features=None, dropna=True, prepare=True, return
 
 
 def combined_ftest_5x2cv_balanced_accuracy_with_threshold(estimator1, estimator2, threshold1, threshold2, comb1, comb2,
-                                                          X, y, random_seed=None):
+                                                          X, y, metric_fn=balanced_accuracy_score, random_seed=None):
     """
     ADAPTED FROM mlxtend.evaluate.combined_ftest_5x2cv
     Implements the 5x2cv combined F test proposed
@@ -233,6 +234,10 @@ def combined_ftest_5x2cv_balanced_accuracy_with_threshold(estimator1, estimator2
         sklearn's signature ``scorer(estimator, X, y)``; see
         https://scikit-learn.org/stable/modules/generated/sklearn.metrics.make_scorer.html
         for more information.
+
+    metric_fn : callable (default: balanced_accuracy_score)
+        A function that takes as input (y_true, y_pred) and returns a float.
+        This function is used to compute the score for each model.
 
     random_seed : int or None (default: None)
         Random seed for creating the test/train splits.
@@ -279,8 +284,8 @@ def combined_ftest_5x2cv_balanced_accuracy_with_threshold(estimator1, estimator2
         except KeyError:
             y2_pred_estimator2 = (y2_pred_proba_estimator2 >= threshold2).astype(int)
 
-        est1_score = balanced_accuracy_score(y_2, y2_pred_estimator1)
-        est2_score = balanced_accuracy_score(y_2, y2_pred_estimator2)
+        est1_score = metric_fn(y_2, y2_pred_estimator1)
+        est2_score = metric_fn(y_2, y2_pred_estimator2)
         score_diff = est1_score - est2_score
         return score_diff, est1_score, est2_score
 

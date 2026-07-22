@@ -8,15 +8,18 @@ np.random.seed(42)
 
 PRED_PATH = "/home/mwynen/data/MSDT/results/test_predictions"
 preds_mbest_verona = pd.read_csv(PRED_PATH + "_mbest_verona.csv")
-preds_mbest_prodromal = pd.read_csv(PRED_PATH + "_mbest_prodromal.csv")
+# preds_mbest_prodromal = pd.read_csv(PRED_PATH + "_mbest_prodromal.csv")
 preds_mbest_full_prodromal = pd.read_csv(PRED_PATH + "_mbest_full_prodromal.csv")
 preds_msimplfied_verona = pd.read_csv(PRED_PATH + "_msimplified_verona.csv")
-preds_msimplified_prodromal = pd.read_csv(PRED_PATH + "_msimplified_prodromal.csv")
+# preds_msimplified_prodromal = pd.read_csv(PRED_PATH + "_msimplified_prodromal.csv")
 preds_msimplified_full_prodromal = pd.read_csv(PRED_PATH + "_msimplified_full_prodromal.csv")
-total_y_true = np.concatenate([preds_mbest_verona["diagnosis"], preds_mbest_prodromal["diagnosis"]])
-total_y_pred_thompson = np.concatenate([preds_mbest_verona["Thompson"], preds_mbest_prodromal["Thompson"]])
-total_y_pred_mbest = np.concatenate([preds_mbest_verona["y_pred"], preds_mbest_prodromal["y_pred"]])
-total_y_pred_msimplified = np.concatenate([preds_msimplfied_verona["y_pred"], preds_msimplified_prodromal["y_pred"]])
+# total_y_true = np.concatenate([preds_mbest_verona["diagnosis"], preds_mbest_prodromal["diagnosis"]])
+# total_y_pred_thompson = np.concatenate([preds_mbest_verona["Thompson"], preds_mbest_prodromal["Thompson"]])
+# total_y_pred_mbest = np.concatenate([preds_mbest_verona["y_pred"], preds_mbest_prodromal["y_pred"]])
+total_y_true = np.concatenate([preds_mbest_verona["diagnosis"], preds_mbest_full_prodromal["diagnosis"]])
+total_y_pred_thompson = np.concatenate([preds_mbest_verona["Thompson"], preds_mbest_full_prodromal["Thompson"]])
+total_y_pred_mbest = np.concatenate([preds_mbest_verona["y_pred"], preds_mbest_full_prodromal["y_pred"]])
+total_y_pred_msimplified = np.concatenate([preds_msimplfied_verona["y_pred"], preds_msimplified_full_prodromal["y_pred"]])
 
 
 def compare_by_bootstrapping(y_true, y_pred_1, y_pred_2, n=1000):
@@ -56,9 +59,9 @@ def compare_by_bootstrapping(y_true, y_pred_1, y_pred_2, n=1000):
         m1 = [m[metric_name] for m in metrics_1]
         m2 = [m[metric_name] for m in metrics_2]
         try:
-            # w, p = wilcoxon(x=m1, y=m2, alternative="greater")
-            # t-test
-            w, p = ttest_rel(m1, m2)
+            w, p = wilcoxon(x=m1, y=m2, alternative="greater", zero_method="zsplit")
+            # # t-test
+            # w, p = ttest_rel(m1, m2)
         except ValueError:
             w, p = 0, 1
         print(f"p-value: {p}")
@@ -91,13 +94,13 @@ print("*** Comparison between MSIMPLIFIED and Thompson (VERONA) ***")
 compare_by_bootstrapping(preds_msimplfied_verona["diagnosis"], preds_msimplfied_verona["y_pred"], preds_msimplfied_verona["Thompson"])
 print("-" * 50, "\n")
 
-print("*** Comparison between MBEST and Thompson (PRODROMAL) ***")
-compare_by_bootstrapping(preds_mbest_prodromal["diagnosis"], preds_mbest_prodromal["y_pred"], preds_mbest_prodromal["Thompson"])
-print("-" * 50, "\n")
-
-print("*** Comparison between MSIMPLIFIED and Thompson (PRODROMAL) ***")
-compare_by_bootstrapping(preds_msimplified_prodromal["diagnosis"], preds_msimplified_prodromal["y_pred"], preds_msimplified_prodromal["Thompson"])
-print("-" * 50, "\n")
+# print("*** Comparison between MBEST and Thompson (PRODROMAL) ***")
+# compare_by_bootstrapping(preds_mbest_prodromal["diagnosis"], preds_mbest_prodromal["y_pred"], preds_mbest_prodromal["Thompson"])
+# print("-" * 50, "\n")
+#
+# print("*** Comparison between MSIMPLIFIED and Thompson (PRODROMAL) ***")
+# compare_by_bootstrapping(preds_msimplified_prodromal["diagnosis"], preds_msimplified_prodromal["y_pred"], preds_msimplified_prodromal["Thompson"])
+# print("-" * 50, "\n")
 
 print("*** Comparison between MBEST and Thompson (FULL PRODROMAL) ***")
 compare_by_bootstrapping(preds_mbest_full_prodromal["diagnosis"], preds_mbest_full_prodromal["y_pred"], preds_mbest_full_prodromal["Thompson"])

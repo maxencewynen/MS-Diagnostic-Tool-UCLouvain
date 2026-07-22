@@ -15,9 +15,19 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 from sklearn.ensemble import AdaBoostClassifier
 import os
+from sklearn.metrics import recall_score, confusion_matrix
 import warnings
 np.random.seed(RANDOM_SEED)
 warnings.filterwarnings("ignore", category=FutureWarning)
+
+
+def specificity(y_true, y_pred):
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred).ravel()
+    div = tn + fp
+    if div == 0:
+        return 0.0
+    return tn / div
+
 
 def compare_model_with_baseline(model, threshold, comb, X, y):
     X, y = prepare_data(X, y)
@@ -41,6 +51,30 @@ def compare_model_with_baseline(model, threshold, comb, X, y):
                                                                          comb2=["Thompson"],
                                                                          X=X, y=y,
                                                                          random_seed=RANDOM_SEED)
+    res_sensitivity = combined_ftest_5x2cv_balanced_accuracy_with_threshold(estimator1=model,
+                                                                            estimator2=BaselineMcDonald(),
+                                                                            threshold1=threshold,
+                                                                            threshold2=0.5,
+                                                                            comb1=comb,
+                                                                            comb2=["Thompson"],
+                                                                            X=X, y=y,
+                                                                            metric_fn=recall_score,
+                                                                            random_seed=RANDOM_SEED)
+    res_specificity = combined_ftest_5x2cv_balanced_accuracy_with_threshold(estimator1=model,
+                                                                            estimator2=BaselineMcDonald(),
+                                                                            threshold1=threshold,
+                                                                            threshold2=0.5,
+                                                                            comb1=comb,
+                                                                            comb2=["Thompson"],
+                                                                            X=X, y=y,
+                                                                            metric_fn=specificity,
+                                                                            random_seed=RANDOM_SEED)
+    # rename keys in res_sensitivity and res_specificity
+    res_sensitivity = {f"sensitivity_{k}": v for k, v in res_sensitivity.items()}
+    res_specificity = {f"specificity_{k}": v for k, v in res_specificity.items()}
+
+    res_mcdonald.update(res_sensitivity)
+    res_mcdonald.update(res_specificity)
 
     return res_mcdonald
 
@@ -81,21 +115,24 @@ def compare_all_models_with_the_baseline(X, y, models_csv_path, pipeline=False):
             "mcdonald_mean_diff": res_mcdonald["mean_diff"],
             "mcdonald_lower_ci": res_mcdonald["lower_ci"],
             "mcdonald_upper_ci": res_mcdonald["upper_ci"],
+            "avg_sensitivity": res_mcdonald["sensitivity_mean_score_est1"],
+            "sensitivity_pval": res_mcdonald["sensitivity_p_value"],
+            "sensitivity_f_stat": res_mcdonald["sensitivity_f_stat"],
+            "sensitivity_mean_diff": res_mcdonald["sensitivity_mean_diff"],
+            "sensitivity_lower_ci": res_mcdonald["sensitivity_lower_ci"],
+            "sensitivity_upper_ci": res_mcdonald["sensitivity_upper_ci"],
+            "avg_specificity": res_mcdonald["specificity_mean_score_est1"],
+            "specificity_pval": res_mcdonald["specificity_p_value"],
+            "specificity_f_stat": res_mcdonald["specificity_f_stat"],
+            "specificity_mean_diff": res_mcdonald["specificity_mean_diff"],
+            "specificity_lower_ci": res_mcdonald["specificity_lower_ci"],
+            "specificity_upper_ci": res_mcdonald["specificity_upper_ci"],
         }
         infos.update({f: f in features for f in ALL_FEATURES})
 
         all_models_regardless_of_performance.append(infos)
 
         if res_mcdonald["p_value"] < 0.05 and res_mcdonald["mean_diff"] > 0:
-            infos = {
-                "model": model,
-                "threshold": row["threshold"],
-                "avg_balanced_accuracy": res_mcdonald["mean_score_est1"],
-                "mcdonald_pval": res_mcdonald["p_value"],
-                "mcdonald_f_stat": res_mcdonald["f_stat"],
-                "mcdonald_mean_diff": res_mcdonald["mean_diff"],
-            }
-            infos.update({f: f in features for f in ALL_FEATURES})
             models_outperforming_mcdonald.append(infos)
 
     models_outperforming_mcdonald = pd.DataFrame(models_outperforming_mcdonald)
